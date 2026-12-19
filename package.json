@@ -1,0 +1,8 @@
+{
+  "name": "teachwise",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TeachWise: an AI teaching assistant with consent, mentor oversight and an audit trail.",
+  "engines": { "node": ">=18" }
+}

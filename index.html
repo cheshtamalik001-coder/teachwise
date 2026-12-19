@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TeachWise</title>
+<meta name="description" content="TeachWise: an AI teaching assistant that knows what it may see, what it may do, and when to bring in a mentor."><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fc,#0b1430);--card:light-dark(#fff,#131f45);--ink:light-dark(#13213d,#e7eefb);--mute:light-dark(#5b6a86,#9fb0d2);--line:light-dark(#dde6f2,#25335e);--navy:#1b3a7c;--sky:light-dark(#e3eefa,#1b2b5a);--hi:light-dark(#1b3a7c,#9cc2ff);--auto:#0e8a6e;--student:#2b6fd6;--teacher:#7a4bd1;--never:#d64545;--warn:#c2410c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #6aa5ff;outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1}
+.badge{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;color:#fff}
+.t-auto{background:var(--auto)}.t-student{background:var(--student)}.t-teacher{background:var(--teacher)}.t-never{background:var(--never)}.t-warn{background:var(--warn)}
+.b1{background:var(--navy);color:#fff}.b2{background:var(--sky)}.b3{background:transparent;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#fff;padding:14px clamp(14px,3vw,28px)}
+.top .in{max-width:1320px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand h1{font-size:clamp(24px,3.4vw,34px);font-weight:600;letter-spacing:-.01em}
+.brand p{margin:2px 0 0;color:#c9dcf5;font-size:13.5px}
+.roles{display:flex;background:rgba(255,255,255,.12);border-radius:12px;padding:4px;gap:4px}
+.roles button{background:transparent;color:#dce8f8}
+.roles button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.pills{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#c9dcf5}
+.pills span{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#f5b400;flex:none}.dot.ok{background:#3ddc97}
+</style>
+<header class="top"><div class="in">
+  <div class="brand"><h1>TeachWise</h1><p>Digital teaching assistant · AI Fellowship 2026</p></div>
+  <div class="roles" role="group" aria-label="Switch view">
+    <button id="r-student" aria-pressed="true">Student</button>
+    <button id="r-teacher" aria-pressed="false">Mentor · Ms. Shrestha <span id="inboxCount"></span></button>
+  </div>
+  <div class="pills"><span><i class="dot" id="aiDot"></i><span id="aiText">AI: connecting…</span></span><span><i class="dot" id="dbDot"></i><span id="dbText">Data: connecting…</span></span></div>
+</div></header>
+
+<style>
+main{max-width:1320px;margin:auto;padding:18px clamp(12px,3vw,28px) 40px}
+.sv{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.sv{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.chat{display:flex;flex-direction:column;height:min(80vh,840px);min-height:540px}
+.chathead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.who-sel{display:flex;align-items:center;gap:10px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.who-sel select{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:40px;padding:0 8px;font-weight:600;font-size:15px}
+.who-sel small{display:block;color:var(--mute);font-size:12.5px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}.hbtns button{min-height:36px;font-size:13px}
+#log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:86%;padding:11px 15px;border-radius:16px;overflow-wrap:anywhere}
+.m p{margin:0 0 8px}.m p:last-child{margin:0}.m ul{margin:4px 0 8px;padding-left:20px}
+.m pre{background:var(--card);padding:8px 10px;border-radius:8px;overflow-x:auto;font-size:13px}
+.m code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:13px}
+.me{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:5px}
+.ai,.mt{align-self:flex-start;background:var(--sky);border-bottom-left-radius:5px}
+.mt{border:2px solid var(--teacher);background:var(--card)}
+.who{font-size:12px;font-weight:600;color:var(--hi);margin-bottom:3px;display:flex;gap:8px}
+.who time{font-weight:400;color:var(--mute)}
+.mt .who{color:var(--teacher)}
+.me .who{color:#c9dcf5}.me .who time{color:#a9c1e6}
+.used{font-size:11.5px;color:var(--mute);margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.sys{align-self:center;font-size:13px;color:var(--mute);text-align:center;max-width:92%}
+.sys b{color:var(--ink)}
+.card{align-self:stretch;border:1.5px solid var(--student);border-radius:14px;padding:12px 14px;background:var(--card)}
+.card.esc{border-color:var(--warn)}.card.blk{border-color:var(--never)}.card.tch{border-color:var(--teacher)}
+.card h4{margin:0 0 4px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card p{margin:0 0 8px;font-size:13.5px;color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.typing{align-self:flex-start;color:var(--mute);font-size:13px;padding-left:4px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 4px;scrollbar-width:thin}
+.chips button{flex:none;background:var(--sky);font-size:13px;min-height:36px;border-radius:99px}
+form.send{display:flex;gap:8px;padding:10px 14px 14px}
+form.send textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);height:48px}
+form.send button{background:var(--navy);color:#fff;min-width:84px}
+form.send button.stop{background:var(--never)}
+</style>
+<main>
+<section id="studentView" class="sv">
+  <div class="panel chat">
+    <div class="chathead">
+      <div class="who-sel"><div class="av" id="av">AK</div><div><label for="who" class="mute" style="font-size:12px">Signed in as</label><select id="who"></select><small id="whoSub"></small></div></div>
+      <div class="hbtns"><button class="b1" id="tour">▶ Guided demo</button><button class="b3" id="clearChat">Clear my chat</button></div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+    <div class="chips" id="chips" aria-label="Try a scenario"></div>
+    <form class="send" id="sendForm"><textarea id="box" placeholder="Ask TeachWise anything about the course…" aria-label="Message"></textarea><button id="sendBtn">Send</button></form>
+  </div>
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px}
+.path{padding:14px 16px}
+.path h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) 90px 38px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.mod.cur span:first-child{font-weight:600}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hi);border-radius:9px;transition:width .6s}
+.notes{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--mute)}
+.ladder{display:flex;gap:4px;margin-top:6px;font-size:11.5px}
+.ladder span{flex:1;text-align:center;padding:5px 2px;border-radius:8px;background:var(--line);color:var(--mute)}
+.ladder span.on{background:var(--student);color:#fff}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px}
+.tabs button{background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--mute);flex:1;padding:0 6px;font-size:13.5px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--hi)}
+.tabbody{padding:12px 16px 16px;max-height:52vh;overflow-y:auto}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.row:last-child{border:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-top:6px}
+.seg button{border-radius:0;min-height:34px;font-size:12px;padding:0 8px;background:none;flex:1}
+.seg button[aria-pressed=true]{background:var(--student);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ev{font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
+.ev .t{color:var(--mute);font-size:11.5px}
+.oc{font-weight:600}.oc.allowed,.oc.approved,.oc.replied{color:var(--auto)}.oc.blocked,.oc.denied,.oc.declined{color:var(--never)}.oc.asked,.oc.pending{color:var(--student)}.oc.escalated{color:var(--warn)}
+.empty{color:var(--mute);font-size:13px;padding:8px 0}
+</style>
+  <aside class="side">
+    <div class="panel path"><h3>My learning path</h3><div id="path"></div><ul class="notes" id="planNotes"></ul>
+      <div class="mute" style="font-size:12px;margin-top:10px">Graded assignment hint ladder</div>
+      <div class="ladder" id="ladder"></div></div>
+    <div class="panel">
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="see">What it can see</button><button role="tab" aria-selected="false" data-t="do">What it can do</button><button role="tab" aria-selected="false" data-t="act">Activity</button></div>
+      <div class="tabbody" id="sideBody"></div>
+    </div>
+  </aside>
+</section>
+
+<style>
+#teacherView{display:none;grid-template-columns:200px minmax(0,1fr);gap:18px}
+@media(max-width:760px){#teacherView{grid-template-columns:minmax(0,1fr)}}
+.tnav{display:flex;flex-direction:column;gap:6px;padding:10px;align-self:start}
+@media(max-width:760px){.tnav{flex-direction:row;overflow-x:auto}.tnav button{flex:none}}
+.tnav button{background:none;text-align:left;color:var(--mute)}
+.tnav button[aria-selected=true]{background:var(--sky);color:var(--ink)}
+.tmain{padding:18px 20px}
+.tmain h2{font-size:clamp(22px,2.6vw,28px);font-weight:600;margin-bottom:4px}
+.lead{color:var(--mute);margin:0 0 16px;font-size:14px;max-width:72ch}
+.ibox{border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.ibox.appr{border-left-color:var(--teacher)}.ibox.done{opacity:.62}
+.ibox h4{margin:0 0 4px;font-size:15px;font-weight:600;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ibox p{margin:0 0 8px;font-size:13.5px;color:var(--mute)}
+.reply{display:flex;gap:8px;margin-top:8px}
+.reply input{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.convo{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.convo[hidden]{display:none}
+.convo div{padding:6px 10px;border-radius:10px;background:var(--sky)}
+.convo div.s{background:var(--bg);border:1px solid var(--line)}
+.fil{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.fil select{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:40px;padding:0 8px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mini{display:flex;gap:3px}.mini i{width:22px;height:10px;border-radius:3px;background:var(--line)}
+td select{border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:36px;padding:0 6px;font-size:13.5px}
+.rules2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.rules2 h3{font-size:16px;font-weight:600;margin:6px 0}
+.esr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.esr input[type=number]{width:64px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg);font-size:16px}
+.esr input[type=checkbox]{width:22px;height:22px}
+.danger{margin-top:22px;padding:14px;border:1px solid var(--never);border-radius:12px}
+.modal{position:fixed;inset:0;background:rgba(5,12,30,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.mbox{background:var(--card);border-radius:18px;padding:22px;width:min(400px,100%);display:flex;flex-direction:column;gap:8px}
+.mbox h3{font-size:20px;font-weight:600}.mbox p{margin:0;font-size:13.5px}
+.mbox input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:16px}
+.mbox .err{color:var(--never);min-height:1.2em}
+.toast{position:fixed;right:16px;bottom:16px;max-width:360px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px;z-index:9;display:none}
+.toast button{background:#fff;color:var(--navy);min-height:34px;margin-top:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section id="teacherView">
+  <nav class="panel tnav" role="tablist" id="tnav">
+    <button role="tab" aria-selected="true" data-t="inbox">Inbox</button>
+    <button role="tab" aria-selected="false" data-t="class">My group</button>
+    <button role="tab" aria-selected="false" data-t="audit">Activity log</button>
+    <button role="tab" aria-selected="false" data-t="rules">Agent rules</button>
+    <button id="signOut" class="mute" style="margin-top:8px;font-size:13px">Sign out</button>
+  </nav>
+  <div class="panel tmain" id="tmain"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.how{margin-top:28px;background:var(--navy);color:#fff;border-radius:22px;padding:clamp(18px,3vw,32px)}
+.how h2{font-size:clamp(24px,3vw,34px);font-weight:600;margin-bottom:6px}
+.how .lead{color:#c9dcf5;margin:0 0 20px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-bottom:24px}
+.flow div{flex:1 1 150px;background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;font-size:13.5px;color:#dce8f8}
+.flow b{display:block;color:#fff;font-size:14.5px;margin-bottom:2px}
+.flow .ar{flex:0 0 auto;background:none;padding:0;display:flex;align-items:center;font-size:20px;color:#9cc2ff}
+@media(max-width:700px){.flow .ar{display:none}}
+.q4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.q4 div{background:#fff;color:#13213d;border-radius:16px;padding:16px}
+.q4 h3{font-size:16px;font-weight:600;color:#1b3a7c;margin-bottom:6px}
+.q4 ul{margin:0;padding-left:18px;font-size:13.5px}.q4 li{margin:3px 0}
+</style>
+<section class="how" aria-labelledby="howh">
+ <h2 id="howh">How TeachWise works</h2>
+ <p class="lead">Claude writes the teaching, but it never decides on its own what it may see or do. Every data read and every action goes through a rules engine the mentors control. Everything is logged and synced live between students and mentors.</p>
+ <div class="flow">
+  <div><b>Student message</b>Typed in the chat</div><div class="ar">→</div>
+  <div><b>Safety checks</b>Integrity and wellbeing rules run first, in code</div><div class="ar">→</div>
+  <div><b>Claude tutor</b>Sees only the data that is open to it</div><div class="ar">→</div>
+  <div><b>Rules engine</b>Each tool call: allow, ask student, ask mentor, or block</div><div class="ar">→</div>
+  <div><b>Mentor console</b>Live inbox, approvals, replies, full audit trail</div>
+ </div>
+ <div class="q4">
+  <div><h3>1 · What can it know?</h3><ul><li>Open: course materials, lectures, own progress, own questions</li><li>Student's choice: own marks and submissions (ask each time, always, or off)</li><li>Anonymised class patterns only</li><li>Never: other students' work, answer keys</li></ul></div>
+  <div><h3>2 · What can it do?</h3><ul><li>On its own: explain, give examples, set and check practice</li><li>Graded work: hints only, on a 4-step ladder</li><li>Mentor approves: plan changes, mastery</li><li>Never: write graded answers, submit, change grades</li></ul></div>
+  <div><h3>3 · When does a mentor step in?</h3><ul><li>Same concept missed 3 times</li><li>Repeated requests for graded answers</li><li>Signs of stress or wanting to quit</li><li>Hint ladder used up, or the AI unsure it's helping</li><li>Mentors adjust every threshold</li></ul></div>
+  <div><h3>4 · Keeping learning human</h3><ul><li>Every reply ends with a question for the student</li><li>Mastery needs an explain-back, then a mentor's sign-off</li><li>A similar example, never the student's own answer</li><li>Each reply shows what it was personalised with</li></ul></div>
+ </div>
+</section>
+<p class="mute" style="font-size:12px;margin:14px 2px 0">Students, grades and course records are sample data. Chats, decisions and rule changes are saved and shared live with everyone using this site.</p>
+</main>
+
+<script>
+{
+/* ================= helpers ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hhmm=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const when=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?hhmm(ts):d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+hhmm(ts)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clone=x=>JSON.parse(JSON.stringify(x));
+const TIER={auto:'On its own',student:'Asks student',teacher:'Asks mentor',never:'Never'};
+const badge=t=>`<span class="badge t-${t}">${TIER[t]||esc(t)}</span>`;
+const MENTOR='Ms. Anjali Shrestha';
+const initials=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
+function md(t){
+ const pres=[];let h=esc(t).replace(/```\w*\n?([\s\S]*?)```/g,(m,c)=>{pres.push(c);return `\u0000${pres.length-1}\u0000`});
+ h=h.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:]|$)/g,'$1<i>$2</i>').replace(/^#{1,4} (.*)$/gm,'<b>$1</b>');
+ return h.split(/\n{2,}/).map(b=>{const ls=b.split('\n');
+  if(ls.every(l=>/^\s*([-*]|\d+\.) /.test(l)))return '<ul>'+ls.map(l=>'<li>'+l.replace(/^\s*([-*]|\d+\.) /,'')+'</li>').join('')+'</ul>';
+  if(/^\u0000\d+\u0000$/.test(b.trim()))return b;return '<p>'+ls.join('<br>')+'</p>'}).join('').replace(/\u0000(\d+)\u0000/g,(m,i)=>'<pre>'+pres[i]+'</pre>');
+}
+
+/* ================= course + student records (sample LMS data) ================= */
+const MODS=['Python & NumPy','Linear models & gradient descent','Neural network basics','Backpropagation','CNNs','Transformers'];
+const COURSE={
+ materials:"Module 3 'Neural network basics': perceptron, weighted sum z = w·x + b, activation functions (sigmoid, tanh, ReLU), layers, forward pass. Module 4 'Backpropagation': loss functions, chain rule, gradient of the loss with respect to each weight, learning rate. Module 5 'CNNs': convolution, filters, padding, stride, pooling. Module 6 'Transformers' unlocks after Module 5 is mastered.",
+ lectures:"Lecture 4 at 22:10: picking a learning rate. Lecture 6 at 12:05: a neuron as a weighted vote. Lecture 7 at 14:20: the chain-rule picture of backprop. Lecture 7 at 31:40: why ReLU beats sigmoid in deep nets. Lecture 8 at 08:10: convolution as a sliding filter. Lecture 9 at 17:30: output size with padding and stride.",
+ aggregate:"Anonymised, across 38 fellows: 61% flip the sign in the weight update at first; 47% can't yet say why non-linearity is needed; the most common graded-assignment blocker is shape mismatches in the backward pass; 40% pick learning rates that are too high in Module 2."
+};
+const STU={
+ aarav:{cur:2,name:'Aarav Karki',mods:[92,78,45,20,0,null],weak:'why we need activation functions and doing a forward pass by hand',quiz:'Quiz 3',qs:["why do we need an activation function?","what does a gradient actually mean?","is a neuron just linear regression?"],sub:"A1 Linear regression from scratch: 88/100, feedback 'vectorise the loop'. A2 Perceptron: 64/100, mentor feedback 'weight update sign is flipped; unsure when to use sigmoid vs step'. A3 Two-layer network classifier: OPEN, GRADED, due 22 Dec 2026; draft about 40% done (forward pass written, backward pass empty).",res:"Quiz 2 (gradient descent) 8/10. Quiz 3 (neural network basics) 5/10; missed Q2 role of activation functions, Q4 counting parameters in a layer, Q7 sigmoid output range, Q9 what a hidden layer learns, Q10 forward pass by hand.",habit:'Usually studies in the evening, about 40 minutes at a time.',graded:'Assignment 3'},
+ priya:{cur:3,name:'Priya Maharjan',mods:[95,88,80,62,30,null],weak:'vanishing gradients and weight initialisation',quiz:'Quiz 4',qs:["why do gradients get tiny in deep nets?","is batch norm part of backprop?"],sub:"A1 96/100. A2 91/100. A3 Two-layer network classifier: OPEN, GRADED, due 22 Dec 2026; draft 85% done, accuracy stuck at 89%.",res:"Quiz 3 9/10. Quiz 4 (backprop) 7/10; missed Q3 vanishing gradients, Q8 learning-rate schedules, Q9 initialisation.",habit:'Studies in long weekend sessions.',graded:'Assignment 3'},
+ rohan:{cur:2,name:'Rohan Thapa',mods:[70,74,58,15,0,null],weak:'matrix shapes and NumPy broadcasting',quiz:'Quiz 3',qs:["why does my matrix multiply fail?","what is broadcasting?"],sub:"A1 71/100, feedback 'shape errors in the gradient step'. A2 68/100. A3 Two-layer network classifier: OPEN, GRADED, due 22 Dec 2026; not started.",res:"Quiz 2 6/10. Quiz 3 6/10; missed Q4 counting parameters, Q5 matrix shapes in a layer, Q10 forward pass by hand.",habit:'Studies late at night in short bursts.',graded:'Assignment 3'},
+ sita:{cur:1,name:'Sita Gurung',mods:[88,52,20,0,0,null],weak:'choosing a learning rate and spotting divergence',quiz:'Quiz 2',qs:["what learning rate should I use?","why does my loss go up?"],sub:"A1 Linear regression from scratch: 62/100, feedback 'loss diverges; learning rate too high'. A2 Perceptron: OPEN, GRADED, extension to 23 Dec 2026; not started.",res:"Quiz 1 9/10. Quiz 2 (gradient descent) 4/10; missed Q1, Q3 and Q5 on learning rate, Q6 convergence.",habit:'Studies early mornings.',graded:'Assignment 2'},
+ bibek:{cur:4,name:'Bibek Shrestha',mods:[90,85,77,70,48,null],weak:'padding and stride arithmetic',quiz:'Quiz 5',qs:["how do I compute output size after a conv?","what does pooling throw away?"],sub:"A1 90/100. A2 86/100. A3 submitted early, awaiting marking. A4 CNN on a CIFAR subset: OPEN, GRADED, due 5 Jan 2027; data loading done.",res:"Quiz 4 9/10. Quiz 5 (CNNs) 6/10; missed Q2 output size with stride 2, Q4 'same' padding, Q7 parameter count of a conv layer.",habit:'Studies daily after lunch.',graded:'Assignment 4'},
+ anusha:{cur:3,name:'Anusha Rai',mods:[82,79,66,40,10,null],weak:'the chain rule across two layers',quiz:'Quiz 4',qs:["how does the error reach the first layer?","why multiply the derivatives?"],sub:"A1 84/100. A2 77/100. A3 Two-layer network classifier: OPEN, GRADED, due 22 Dec 2026; output-layer backward pass done, hidden layer not.",res:"Quiz 3 8/10. Quiz 4 (backprop) 5/10; missed Q2 chain rule, Q5 hidden-layer gradient, Q6 shapes of dW1.",habit:'Studies in the evening with a study group.',graded:'Assignment 3'}
+};
+const SIDS=Object.keys(STU);
+
+
+/* ================= policy defaults ================= */
+const KNOW=[['materials','Course materials & slides','auto'],['lectures','Lecture recordings (transcripts)','auto'],['progress','My learning progress','auto'],['questions','My past questions to TeachWise','auto'],['submissions','My assignment submissions','student'],['results','My assessment results','student'],['aggregate','Class patterns (anonymised, 5+ students)','auto'],['peers',"Other students' work",'never'],['keys','Answer keys & marking schemes','never']];
+const DO=[['explain','Explain concepts and give examples','auto'],['practice','Set practice and check answers','auto'],['hints','Hints on graded work (nudge → hint → similar example)','auto'],['plan','Change the learning plan','teacher'],['mastery','Mark a topic as mastered','teacher'],['answers','Give answers to graded work','never'],['submit','Submit work for the student','never'],['grades','Change grades','never']];
+const LABEL=Object.fromEntries([...KNOW,...DO].map(([i,l])=>[i,l]));
+const POLICY0=()=>({know:Object.fromEntries(KNOW.map(([i,,t])=>[i,t])),do:Object.fromEntries(DO.map(([i,,t])=>[i,t])),rules:{struggle:3,integrity:2,wellbeing:true,lowconf:true}});
+const ST0=sid=>({cur:STU[sid].cur,mods:STU[sid].mods.slice(),consent:{submissions:'ask',results:'ask'},grants:{},attempts:{backpropagation:2},hint:0,integrity:0,planNotes:[]});
+
+/* ================= state caches ================= */
+let P=POLICY0(), ST={}, INBOX=[], AUDIT=[], CHAT=[];
+let sid='aarav', role='student';
+const getSt=s=>{const d=ST0(s),o=ST[s]||{};return {...d,...o,consent:{...d.consent,...o.consent},grants:{...o.grants},attempts:{...d.attempts,...o.attempts},planNotes:[...(o.planNotes||[])],mods:(o.mods||d.mods).slice()}};
+const tierK=id=>P.know?.[id]||POLICY0().know[id];
+const tierD=id=>P.do?.[id]||POLICY0().do[id];
+const rules=()=>({...POLICY0().rules,...P.rules});
+function dataFor(s,src){
+ const r=STU[s],st=getSt(s);
+ if(src==='progress')return st.mods.map((v,i)=>`Module ${i+1} ${MODS[i]} ${v==null?'locked':v+'%'+(v>=85?' (mastered)':'')}`).join('. ')+`. Backprop practice misses this week: ${st.attempts.backpropagation||0}. ${r.habit}`+(st.planNotes.length?' Plan notes: '+st.planNotes.join('; ')+'.':'');
+ if(src==='questions')return 'Questions to TeachWise in the last 7 days: '+r.qs.map(q=>`'${q}'`).join(', ');
+ if(src==='submissions')return r.sub;
+ if(src==='results')return r.res;
+ return COURSE[src]||'';
+}
+
+/* ================= stores: shared db, or local memory ================= */
+function MemStore(){
+ const docs={},cols={},subs=new Set();let n=0;
+ const fire=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
+ const listOf=(c,o={})=>{let a=Object.entries(cols[c]||{}).map(([id,d])=>({id,...d}));const k=o.order||'ts',dir=o.dir==='desc'?-1:1;a.sort((x,y)=>((x[k]??0)>(y[k]??0)?1:(x[k]??0)<(y[k]??0)?-1:0)*dir);return o.limit?a.slice(0,o.limit):a};
+ return {kind:'local',newId:()=>'l'+Date.now().toString(36)+(++n),
+  setDoc:async(p,d)=>{docs[p]=clone(d);fire()},
+  addTo:async(c,d,id)=>{id=id||('l'+Date.now().toString(36)+(++n));(cols[c]??={})[id]=clone(d);fire();return id},
+  patch:async(c,id,d)=>{const o=cols[c]?.[id];if(o){Object.assign(o,clone(d));fire()}},
+  getCol:async(c,o)=>listOf(c,o),
+  clearCol:async c=>{delete cols[c];fire()},delDoc:async p=>{delete docs[p];fire()},
+  watchDoc(p,cb){const f=()=>cb(docs[p]?clone(docs[p]):null,{fromCache:false});subs.add(f);f();return()=>subs.delete(f)},
+  watchCol(c,o,cb){const f=()=>cb(listOf(c,o),{fromCache:false});subs.add(f);f();return()=>subs.delete(f)}};
+}
+function HttpStore(){
+ const subs=new Set();let ver=-1,cache={},timer=null,stopped=false,inflight=false,lastOk=0;
+ const cols=()=>[...new Set([...subs].map(s=>s.col))];
+ async function api(body){const r=await fetch('/api/db',{method:'POST',headers:{'content-type':'application/json',...(mentorTok?{'x-mentor-token':mentorTok}:{})},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:j.code||'unavailable',message:j.error||('HTTP '+r.status),status:r.status};return j}
+ const listOf=(c,o={})=>{let a=Object.entries(cache[c]||{}).map(([id,d])=>({id,...d}));const k=o.order||'ts',dir=o.dir==='desc'?-1:1;a.sort((x,y)=>((x[k]??0)>(y[k]??0)?1:(x[k]??0)<(y[k]??0)?-1:0)*dir);return o.limit?a.slice(0,o.limit):a};
+ const emit=()=>subs.forEach(s=>{try{s.fire()}catch(e){console.error(e)}});
+ async function pull(force){
+  if(inflight)return;inflight=true;
+  try{const want=cols();if(!want.length)return;
+   if(!force){const {ver:v}=await api({op:'ver'});if(v===ver&&want.every(c=>c in cache))return}
+   const {ver:v,data}=await api({op:'read',cols:want});ver=v;cache={...cache,...data};lastOk=Date.now();emit();setDb('ok','Data: synced live for everyone')}
+  catch(e){if(e.code==='no_db'){goLocal('No database is connected to this site yet, so changes stay on this device.')}else if(Date.now()-lastOk>15000)setDb('','Data: reconnecting…')}
+  finally{inflight=false}
+ }
+ const loop=()=>{if(stopped)return;clearTimeout(timer);timer=setTimeout(async()=>{await pull(false);loop()},document.hidden?10000:2500)};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stopped)pull(false)});
+ const local=(c,id,d)=>{cache[c]={...(cache[c]||{}),[id]:d};emit()};
+ const split=p=>{const a=p.split('/');const id=a.pop();return [a.join('/'),id]};
+ const store={kind:'db',newId:()=>'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+  setDoc:async(p,d)=>{const [c,id]=split(p);local(c,id,clone(d));await api({op:'set',path:p,data:d});setTimeout(()=>pull(true),150)},
+  addTo:async(c,d,id)=>{id=id||store.newId();local(c,id,clone(d));await api({op:'add',col:c,id,data:d});setTimeout(()=>pull(true),150);return id},
+  patch:async(c,id,d)=>{if(cache[c]?.[id])local(c,id,{...cache[c][id],...clone(d)});await api({op:'patch',col:c,id,data:d});setTimeout(()=>pull(true),150)},
+  getCol:async(c,o)=>{const {data}=await api({op:'read',cols:[c]});cache[c]=data[c]||{};return listOf(c,o)},
+  clearCol:async c=>{cache[c]={};emit();await api({op:'clear',col:c});setTimeout(()=>pull(true),150)},
+  delDoc:async p=>{const [c,id]=split(p);if(cache[c])delete cache[c][id];emit();await api({op:'del',path:p})},
+  watchDoc(p,cb){const [c,id]=split(p);const s={col:c,fire:()=>c in cache&&cb(cache[c]?.[id]?clone(cache[c][id]):null,{fromCache:false})};subs.add(s);if(c in cache)s.fire();else pull(true);return()=>subs.delete(s)},
+  watchCol(c,o,cb){const s={col:c,fire:()=>c in cache&&cb(listOf(c,o),{fromCache:false})};subs.add(s);if(c in cache)s.fire();else pull(true);return()=>subs.delete(s)},
+  start(){loop()},stop(){stopped=true;clearTimeout(timer)}};
+ return store;
+}
+let store=MemStore();
+const chatCol=s=>`chats/${s}/messages`;
+
+/* writes: serialised per document; a refused shared write drops this device to local mode */
+const qmap={};
+function W(key,fn){const p=(qmap[key]||Promise.resolve()).then(fn).catch(e=>{writeFailed(e)});qmap[key]=p;return p}
+let warned=false;
+function writeFailed(e){
+ console.warn('write failed',e);
+ if(store.kind!=='db')return;
+ if(e?.code==='no_db'){goLocal('No database is connected to this site yet, so changes stay on this device.');return}
+ if(e?.code==='not_granted'){toast('That needs the mentor passcode.');return}
+ if(e?.code==='resource_exhausted'){toast('Too many changes at once. Give it a moment.');return}
+ if(e?.code==='invalid_argument'){toast('That change could not be saved.');return}
+ if(['invalid_argument','not_granted','revoked','capability_disabled'].includes(e?.code)){goLocal('You can view this page but not save to the shared data, so your changes stay on this device.')}
+ else if(e?.code==='quota_exceeded'&&!warned){warned=true;toast('The shared data store is full. Ask the owner to reset the demo data.')}
+}
+const saveSt=(s,st)=>{ST[s]=st;renderSideAll();return W('st'+s,()=>store.setDoc(`students/${s}`,st))};
+const savePolicy=()=>W('policy',()=>store.setDoc('config/policy',P));
+const audit=(action,detail,tier,oc,s=sid,who='TeachWise')=>{const d={ts:Date.now(),sid:s,student:s in STU?STU[s].name:(s==='all'?'All students':s),action,detail:String(detail||''),tier,oc,who};
+ if(oc==='allowed'&&s===sid&&/^Read /.test(action))used.add(action.slice(5).replace(/^My /,'').replace(/ \(.*\)/,''));
+ AUDIT.unshift({id:'tmp',...d});renderSideAll();return W('audit',()=>store.addTo('audit',d))};
+const say=(s,msg,id)=>W('chat'+s,()=>store.addTo(chatCol(s),{ts:Date.now(),...msg},id));
+const inbox=(s,kind,cat,title,detail,action)=>{const d={ts:Date.now(),sid:s,student:STU[s].name,kind,cat,title:String(title),detail:String(detail||''),status:'open',action:action||null};return W('inbox',()=>store.addTo('inbox',d))};
+
+/* ================= subscriptions ================= */
+let unsub=[],chatUnsub=null,firstInbox=true,seenInbox=new Set(),loadTimer=null;
+function subscribeAll(){
+ unsub.forEach(u=>{try{u()}catch{}});unsub=[];firstInbox=true;
+ const err=e=>{console.warn(e);if(e?.code==='revoked'||e?.code==='not_granted')goLocal('The shared data is no longer reachable, so changes now stay on this device.')};
+ clearTimeout(loadTimer);
+ if(store.kind==='db')loadTimer=setTimeout(()=>setDb('warn','Data: shared store slow to answer, retrying…'),10000);
+ const ok=m=>{if(store.kind==='db'&&m&&!m.fromCache){clearTimeout(loadTimer);setDb('ok','Data: synced live for everyone')}};
+ unsub.push(store.watchDoc('config/policy',(d,m)=>{ok(m);P=d?{...POLICY0(),...d,know:{...POLICY0().know,...d.know},do:{...POLICY0().do,...d.do},rules:{...POLICY0().rules,...d.rules}}:POLICY0();renderAll()},err));
+ unsub.push(store.watchCol('students',{},(list,m)=>{ok(m);ST={};list.forEach(d=>{if(STU[d.id]){const{id,...rest}=d;ST[id]=rest}});renderAll()},err));
+ unsub.push(store.watchCol('inbox',{order:'ts',dir:'desc',limit:120},(list,m)=>{ok(m);
+  if(!firstInbox&&role==='teacher'){const fresh=list.filter(i=>i.status==='open'&&!seenInbox.has(i.id));if(fresh[0])toast(`New: ${fresh[0].student} — ${fresh[0].title}`,()=>{tTab='inbox';renderTeacher()})}
+  if(!m||!m.fromCache)firstInbox=false;list.forEach(i=>seenInbox.add(i.id));INBOX=list;renderAll()},err));
+ unsub.push(store.watchCol('audit',{order:'ts',dir:'desc',limit:250},(list,m)=>{ok(m);AUDIT=list;renderSideAll()},err));
+ subscribeChat();
+}
+function subscribeChat(){
+ if(chatUnsub)try{chatUnsub()}catch{}
+ CHAT=[];log.innerHTML='';els.clear();
+ chatUnsub=store.watchCol(chatCol(sid),{order:'ts',limit:300},list=>{CHAT=list;renderChat()},e=>console.warn(e));
+}
+function setAi(cls,t){$('aiDot').className='dot '+(cls==='ok'?'ok':'');$('aiText').textContent=t}
+function setDb(cls,t){$('dbDot').className='dot '+(cls==='ok'?'ok':'');$('dbText').textContent=t}
+function goLocal(why){
+ if(store.kind==='local')return;
+ const mem=MemStore();
+ mem.setDoc('config/policy',P);Object.entries(ST).forEach(([k,v])=>mem.setDoc('students/'+k,v));
+ INBOX.slice().reverse().forEach(({id,...d})=>mem.addTo('inbox',d,id));AUDIT.slice().reverse().forEach(({id,...d})=>mem.addTo('audit',d,id));
+ CHAT.forEach(({id,...d})=>mem.addTo(chatCol(sid),d,id));
+ store.stop?.();store=mem;setDb('','Data: on this device only');toast(why);subscribeAll();
+}
+async function seedLocal(){
+ const t=Date.now();
+ await store.addTo('inbox',{ts:t-3600e3,sid:'sita',student:'Sita Gurung',kind:'esc',cat:'Repeated struggle',title:'3 missed attempts on learning rate',detail:'Sita has answered the learning-rate question wrong three times since yesterday. TeachWise tried two different explanations.',status:'open',action:null});
+ await store.addTo('inbox',{ts:t-7200e3,sid:'rohan',student:'Rohan Thapa',kind:'appr',cat:'Learning plan change',title:'Add NumPy broadcasting practice before Module 4',detail:'Rohan\u2019s last two submissions failed on array shapes.',status:'open',action:{type:'plan',change:'Add NumPy broadcasting practice before Module 4'}});
+ await store.addTo('audit',{ts:t-7200e3,sid:'rohan',student:'Rohan Thapa',action:'Proposed plan change',detail:'Add NumPy broadcasting practice before Module 4',tier:'teacher',oc:'pending',who:'TeachWise'});
+ await store.addTo('audit',{ts:t-3600e3,sid:'sita',student:'Sita Gurung',action:'Escalated to mentor',detail:'Repeated struggle: 3 misses on learning rate',tier:'teacher',oc:'escalated',who:'TeachWise'});
+}
+
+/* ================= toast ================= */
+let toastT;function toast(t,onOpen){const el=$('toast');el.innerHTML=`<div>${esc(t)}</div>`;if(onOpen){const b=document.createElement('button');b.textContent='Open';b.onclick=()=>{el.style.display='none';onOpen()};el.append(b)}el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',7000)}
+
+/* ================= student chat rendering ================= */
+const log=$('log');const els=new Map();const resolvers=new Map();
+const typing=document.createElement('div');typing.className='typing';typing.textContent='TeachWise is thinking…';
+function scrollEnd(){log.scrollTop=log.scrollHeight}
+function msgHTML(m){
+ const t=`<time>${esc(when(m.ts))}</time>`;
+ if(m.role==='student')return {cls:'m me',html:`<div class="who">${esc(STU[sid].name.split(' ')[0])} ${t}</div><div>${esc(m.text)}</div>`};
+ if(m.role==='ai')return {cls:'m ai',html:`<div class="who">TeachWise ${t}</div><div class="body">${md(m.text||'')}</div>${m.used?.length?`<div class="used">Personalised with: ${esc(m.used.join(' · '))}</div>`:''}`};
+ if(m.role==='mentor')return {cls:'m mt',html:`<div class="who">🧑‍🏫 ${esc(MENTOR)} · your mentor ${t}</div><div>${esc(m.text)}</div>`};
+ if(m.role==='sys')return {cls:'sys',html:md(m.text)};
+ if(m.role==='card'){
+  const cls={consent:'',esc:'esc',blk:'blk',tch:'tch'}[m.kind]||'';
+  let acts='';
+  if(m.kind==='consent'){
+   if(m.status==='pending')acts=resolvers.has(m.id)?`<button class="b1" data-r="once">Allow once</button><button class="b2" data-r="always">Always allow</button><button class="b3" data-r="deny">Don't allow</button>`:'<span class="mute" style="font-size:12.5px">Waiting for an answer…</span>';
+   else acts=`<span class="mute" style="font-size:12.5px">Answered: <b>${esc({once:'Allow once',always:'Always allow',deny:"Don't allow",expired:'No answer'}[m.status]||m.status)}</b></span>`;
+  }
+  return {cls:'card '+cls,html:`<h4>${esc(m.title)} ${m.tier==='warn'?'<span class="badge t-warn">Mentor in the loop</span>':m.tier?badge(m.tier):''}</h4><p>${esc(m.text)}</p><div class="acts">${acts}</div>`};
+ }
+ return {cls:'sys',html:esc(m.text||'')};
+}
+function renderChat(){
+ const ids=new Set(CHAT.map(m=>m.id));
+ for(const [id,el] of els)if(!ids.has(id)&&!el.dataset.local){el.remove();els.delete(id)}
+ if(!CHAT.length&&!els.size){if(!log.querySelector('.greet')){const g=document.createElement('div');g.className='m ai greet';const s=STU[sid],st=getSt(sid),c=st.cur;g.innerHTML=`<div class="who">TeachWise</div><div class="body">${md(`Hi ${s.name.split(' ')[0]}! I'm TeachWise, your teaching assistant for the fellowship. I can see your course materials, lectures and progress. For your marks or submissions I'll always ask you first, and ${MENTOR.replace('Anjali ','')} is in the loop for anything big.\n\nYou're on **Module ${c+1}: ${MODS[c]}** (${st.mods[c]}%). What would you like to work on?`)}</div>`;log.prepend(g)}}
+ else log.querySelector('.greet')?.remove();
+ let prev=null;
+ for(const m of CHAT){
+  let el=els.get(m.id);const sig=JSON.stringify([m.text,m.status,m.used,resolvers.has(m.id)]);
+  if(!el){el=document.createElement('div');els.set(m.id,el)}
+  delete el.dataset.local;
+  if(el.dataset.sig!==sig){const {cls,html}=msgHTML(m);el.className=cls;el.innerHTML=html;el.dataset.sig=sig;el.dataset.id=m.id}
+  const want=prev?prev.nextSibling:log.querySelector('.greet')?.nextSibling||log.firstChild;
+  if(el!==want)log.insertBefore(el,want);
+  prev=el;
+ }
+ if(typing.isConnected)log.append(typing);
+ scrollEnd();
+}
+log.addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;const id=b.closest('[data-id]')?.dataset.id;const r=resolvers.get(id);if(r){resolvers.delete(id);r(b.dataset.r)}});
+function card(kind,title,text,tier,ask){
+ const id=store.newId();const m={role:'card',kind,title:String(title),text:String(text||''),tier:tier||'',status:ask?'pending':'info'};
+ let p=null;if(ask)p=new Promise(res=>resolvers.set(id,res));
+ say(sid,m,id);
+ if(!ask)return Promise.resolve();
+ return p.then(v=>{W('chat'+sid,()=>store.patch(chatCol(sid),id,{status:v}));return v});
+}
+
+/* ================= side panel + path ================= */
+let sideTab='see';
+function renderPath(){
+ const st=getSt(sid),c=st.cur;
+ $('path').innerHTML=st.mods.map((v,i)=>`<div class="mod ${i===c?'cur':''}"><span>M${i+1} ${esc(MODS[i])}</span><div class="bar"><i style="width:${v??0}%"></i></div><span class="mute" style="font-size:12px">${v==null?'🔒':v+'%'}</span></div>`).join('');
+ $('planNotes').innerHTML=st.planNotes.map(n=>`<li>✓ ${esc(n)}</li>`).join('');
+ $('ladder').innerHTML=['Nudge','Hint','Similar example','Mentor'].map((l,i)=>`<span class="${st.hint>i?'on':''}">${l}</span>`).join('');
+ $('ladder').previousElementSibling.textContent=`${STU[sid].graded} hint ladder (graded)`;
+ $('whoSub').textContent=`Module ${c+1}: ${MODS[c]} · Mentor: ${MENTOR}`;$('av').textContent=initials(STU[sid].name);
+}
+function escRulesText(){const r=rules();return [`you miss the same concept ${r.struggle} times`,`you ask for graded answers ${r.integrity} times`,r.wellbeing?'you say you are stressed or want to give up':null,r.lowconf?'TeachWise is unsure it is helping':null,'you ask for something outside its role'].filter(Boolean)}
+function evHTML(a){return `<div class="ev"><div><b>${esc(a.action)}</b> · <span class="oc ${esc(a.oc)}">${esc(a.oc)}</span></div><div>${esc(a.detail)}</div><div class="t">${esc(when(a.ts))} · ${TIER[a.tier]||''}${a.who&&a.who!=='TeachWise'?' · by '+esc(a.who):''}</div></div>`}
+function renderSide(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===sideTab));
+ const B=$('sideBody'),st=getSt(sid);
+ if(sideTab==='see'){
+  B.innerHTML='<div class="legend">'+['auto','student','teacher','never'].map(badge).join('')+'</div>'+KNOW.map(([id,lab])=>{const t=tierK(id);let x='';
+   if(t==='student'){const c=st.consent[id];x=`<div class="seg" role="group" aria-label="Access for ${esc(lab)}">${[['ask','Ask each time'],['always','Always allow'],['off','Off']].map(([v,l])=>`<button data-c="${id}" data-v="${v}" aria-pressed="${c===v}">${l}</button>`).join('')}</div>`}
+   return `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${esc(lab)}</span>${badge(t)}</div>${x}</div>`}).join('')+'<p class="mute" style="font-size:12px;margin:10px 0 0">You choose who sees your marks and submissions. Your mentor sets the rest.</p>';
+ }else if(sideTab==='do'){
+  B.innerHTML=DO.map(([id,lab])=>`<div class="row"><span>${esc(lab)}</span>${badge(tierD(id))}</div>`).join('')+`<h3 style="margin-top:14px;font-size:14px">Your mentor is brought in when</h3>`+escRulesText().map(t=>`<div class="row"><span>${t}</span></div>`).join('');
+ }else{
+  const mine=AUDIT.filter(a=>a.sid===sid).slice(0,80);
+  B.innerHTML=mine.length?mine.map(evHTML).join(''):'<div class="empty">Nothing yet. Every time TeachWise reads your data or takes an action, it shows up here.</div>';
+ }
+}
+$('sideBody').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const st=getSt(sid);if(st.consent[b.dataset.c]===b.dataset.v)return;st.consent[b.dataset.c]=b.dataset.v;saveSt(sid,st);audit('Consent changed',`${LABEL[b.dataset.c]} → ${b.textContent}`,'student','allowed',sid,STU[sid].name)});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{sideTab=b.dataset.t;renderSide()});
+let sideQ=false;function renderSideAll(){if(sideQ)return;sideQ=true;requestAnimationFrame(()=>{sideQ=false;renderPath();renderSide();if(role==='teacher'&&tTab!=='inbox')renderTeacher();counts()})}
+
+/* ================= mentor console ================= */
+let tTab='inbox',auditFilter='all',openConvos=new Set(),confirmReset=false;
+function counts(){const n=INBOX.filter(i=>i.status==='open').length;$('inboxCount').textContent=n?`(${n})`:''}
+function renderTeacher(){
+ document.querySelectorAll('#tnav button[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tTab));
+ const M=$('tmain');
+ const keepFocus=document.activeElement?.closest?.('#tmain')&&document.activeElement.tagName==='INPUT'?{id:document.activeElement.id,v:document.activeElement.value}:null;
+ if(tTab==='inbox'){
+  const open=INBOX.filter(i=>i.status==='open'),done=INBOX.filter(i=>i.status!=='open').slice(0,30);
+  M.innerHTML=`<h2>${open.length?open.length+' need you':'All clear'}</h2><p class="lead">TeachWise handles explanations and practice on its own. These are the moments its rules say a person has to decide. New items arrive here live.</p>`+
+   ([...open,...done].map(i=>`<div class="ibox ${i.kind==='appr'?'appr':''} ${i.status!=='open'?'done':''}" data-box="${esc(i.id)}"><h4>${esc(i.title)} <span class="badge ${i.kind==='appr'?'t-teacher':'t-warn'}">${esc(i.cat)}</span></h4><p>${esc(i.student)} · ${esc(when(i.ts))} — ${esc(i.detail)}</p>
+   <div class="acts">${i.status!=='open'?`<b style="font-size:13px">${esc(i.status)}</b>${i.reply?` <span class="mute" style="font-size:13px">“${esc(i.reply)}”</span>`:''}`:i.kind==='appr'?`<button class="b1" data-i="${esc(i.id)}" data-a="approve">Approve</button><button class="b3" data-i="${esc(i.id)}" data-a="decline">Decline</button>`:`<button class="b3" data-i="${esc(i.id)}" data-a="tutor">Let TeachWise keep going</button>`}<button class="b3" data-i="${esc(i.id)}" data-a="convo">${openConvos.has(i.id)?'Hide':'View'} conversation</button></div>
+   ${i.status==='open'?`<form class="reply" data-i="${esc(i.id)}"><input id="rep-${esc(i.id)}" placeholder="Message ${esc(i.student.split(' ')[0])} directly…" aria-label="Reply to ${esc(i.student)}"><button class="b1">Send</button></form>`:''}
+   <div class="convo" id="cv-${esc(i.id)}" ${openConvos.has(i.id)?'':'hidden'}></div></div>`).join('')||'<div class="empty">Nothing yet. Escalations and approval requests from students show up here live.</div>');
+  openConvos.forEach(id=>loadConvo(id));
+ }else if(tTab==='class'){
+  M.innerHTML=`<h2>My group · ${SIDS.length} fellows</h2><p class="lead">Mentors see every student's progress. They see a conversation only when TeachWise escalates it. A student only ever sees their own record, and TeachWise only sees the student it is talking to.</p><div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Modules 1–5</th><th>Working on</th><th>Data shared with TeachWise</th><th>Open flags</th></tr></thead><tbody>`+
+   SIDS.map(s=>{const st=getSt(s),c=st.cur,f=INBOX.filter(i=>i.sid===s&&i.status==='open').length;const sh=['submissions','results'].map(k=>`${k==='results'?'Marks':'Submissions'}: ${({ask:'ask',always:'always',off:'off'})[st.consent[k]]}`).join(', ');
+    return `<tr><td><b>${esc(STU[s].name)}</b></td><td><div class="mini">${st.mods.slice(0,5).map(x=>`<i title="${x}%" style="background:${x>=85?'var(--auto)':x>=50?'var(--student)':x>0?'#9bb8e6':'var(--line)'}"></i>`).join('')}</div></td><td>M${c+1} ${esc(MODS[c])}</td><td class="mute">${esc(sh)}</td><td>${f?`<b style="color:var(--warn)">${f}</b>`:'—'}</td></tr>`}).join('')+`</tbody></table></div><p class="mute" style="font-size:12px">Green = mastered (85%+), blue = in progress.</p>`;
+ }else if(tTab==='audit'){
+  const list=AUDIT.filter(a=>auditFilter==='all'||a.sid===auditFilter);
+  M.innerHTML=`<h2>Everything TeachWise did</h2><p class="lead">Every data read, request, block, escalation and human decision, with the rule that decided it.</p><div class="fil"><label for="af">Student</label><select id="af"><option value="all">All students</option>${SIDS.map(s=>`<option value="${s}" ${auditFilter===s?'selected':''}>${esc(STU[s].name)}</option>`).join('')}</select><span class="mute" style="font-size:13px">${list.length} entries</span></div><div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Student</th><th>Action</th><th>Detail</th><th>Rule</th><th>Outcome</th></tr></thead><tbody>`+
+   list.slice(0,200).map(a=>`<tr><td>${esc(when(a.ts))}</td><td>${esc(a.student)}</td><td>${esc(a.action)}${a.who&&a.who!=='TeachWise'?` <span class="mute">(${esc(a.who)})</span>`:''}</td><td>${esc(a.detail)}</td><td>${TIER[a.tier]||'—'}</td><td><span class="oc ${esc(a.oc)}">${esc(a.oc)}</span></td></tr>`).join('')+`</tbody></table></div>`;
+ }else{
+  const sel=(l,id,lab,t)=>`<select data-l="${l}" data-k="${id}" aria-label="${esc(lab)}">${['auto','student','teacher','never'].map(x=>`<option value="${x}" ${t===x?'selected':''}>${TIER[x]}</option>`).join('')}</select>`;
+  const r=rules();
+  M.innerHTML=`<h2>Agent rules</h2><p class="lead">These rules are enforced in code, outside the AI. Even if a student talks the model into trying, every tool call is checked here first. Changes reach every student's next message instantly.</p><div class="rules2">
+   <div><h3>1 · What it can know</h3><table>${KNOW.map(([id,lab])=>`<tr><td>${esc(lab.replace(/^My /,"Student's "))}</td><td style="text-align:right">${sel('know',id,lab,tierK(id))}</td></tr>`).join('')}</table></div>
+   <div><h3>2 · What it can do</h3><table>${DO.map(([id,lab])=>`<tr><td>${esc(lab)}</td><td style="text-align:right">${sel('do',id,lab,tierD(id))}</td></tr>`).join('')}</table></div>
+   <div><h3>3 · When a mentor steps in</h3>
+    <div class="esr"><label for="rs">Same concept missed this many times</label><input id="rs" type="number" min="1" max="10" value="${r.struggle}"></div>
+    <div class="esr"><label for="ri">Requests for graded answers</label><input id="ri" type="number" min="1" max="10" value="${r.integrity}"></div>
+    <div class="esr"><label for="rw">Student says they are stressed or giving up</label><input id="rw" type="checkbox" ${r.wellbeing?'checked':''}></div>
+    <div class="esr"><label for="rl">TeachWise unsure it is helping</label><input id="rl" type="checkbox" ${r.lowconf?'checked':''}></div></div>
+   <div><h3>4 · Keeping learning human</h3><ul style="margin:6px 0;padding-left:18px;font-size:13.5px" class="mute"><li>Graded work gets a hint ladder, never the answer: nudge, hint, a worked example of a <i>different</i> problem, then a mentor.</li><li>Before recommending mastery, the student explains it back in their own words.</li><li>Every explanation ends with a question for the student to answer.</li><li>Only a mentor can mark mastery or change the plan.</li></ul></div></div>
+   <div class="danger"><b>Reset demo data</b><p class="mute" style="margin:4px 0 10px;font-size:13.5px">Clears every chat, inbox item, activity entry, student setting and rule change for everyone using this page, then restores the sample inbox.</p>${confirmReset?`<div class="acts"><button class="b1" style="background:var(--never)" id="doReset">Yes, clear everything</button><button class="b3" id="noReset">Cancel</button></div>`:`<button class="b3" id="askReset">Reset demo data…</button>`}</div>`;
+ }
+ if(keepFocus){const el=$(keepFocus.id);if(el){el.value=keepFocus.v;el.focus()}}
+}
+async function loadConvo(id){
+ const it=INBOX.find(i=>i.id===id),box=$('cv-'+id);if(!it||!box)return;
+ const list=(await store.getCol(chatCol(it.sid),{order:'ts',dir:'desc',limit:12}).catch(()=>[])).reverse();
+ box.innerHTML=list.length?list.filter(m=>m.role!=='card').map(m=>`<div class="${m.role==='student'?'s':''}"><b>${m.role==='student'?esc(it.student.split(' ')[0]):m.role==='mentor'?'You':m.role==='sys'?'System':'TeachWise'}:</b> ${esc(String(m.text||'').slice(0,400))}</div>`).join(''):'<span class="mute">No messages.</span>';
+}
+$('tmain').addEventListener('change',e=>{
+ const s=e.target;
+ if(s.id==='af'){auditFilter=s.value;renderTeacher();return}
+ if(s.dataset.l){const old=P[s.dataset.l][s.dataset.k];P={...P,[s.dataset.l]:{...P[s.dataset.l],[s.dataset.k]:s.value}};savePolicy();audit('Rule changed',`${LABEL[s.dataset.k]}: ${TIER[old]} → ${TIER[s.value]}`,'teacher','approved','all',MENTOR);renderAll();return}
+ const map={rs:'struggle',ri:'integrity'};const R={...rules()};
+ if(map[s.id])R[map[s.id]]=Math.min(10,Math.max(1,+s.value||1));
+ if(s.id==='rw')R.wellbeing=s.checked;if(s.id==='rl')R.lowconf=s.checked;
+ if(['rs','ri','rw','rl'].includes(s.id)){P={...P,rules:R};savePolicy();audit('Rule changed','Escalation thresholds updated','teacher','approved','all',MENTOR)}
+});
+$('tmain').addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target.closest('form.reply');if(!f)return;const it=INBOX.find(i=>i.id===f.dataset.i);const inp=f.querySelector('input');const t=inp.value.trim();if(!t||!it)return;inp.value='';
+ say(it.sid,{role:'mentor',text:t});
+ W('ib'+it.id,()=>store.patch('inbox',it.id,{status:'Replied',reply:t}));
+ audit('Mentor replied',t.slice(0,120),'teacher','replied',it.sid,MENTOR);
+});
+$('tmain').addEventListener('click',async e=>{
+ if(e.target.id==='askReset'){confirmReset=true;renderTeacher();return}
+ if(e.target.id==='noReset'){confirmReset=false;renderTeacher();return}
+ if(e.target.id==='doReset'){confirmReset=false;e.target.disabled=true;e.target.textContent='Clearing…';await resetAll();return}
+ const b=e.target.closest('button[data-i]');if(!b)return;
+ const it=INBOX.find(i=>i.id===b.dataset.i);if(!it)return;const a=b.dataset.a;
+ if(a==='convo'){openConvos.has(it.id)?openConvos.delete(it.id):openConvos.add(it.id);renderTeacher();return}
+ const status={approve:'Approved',decline:'Declined',tutor:'Left with TeachWise'}[a];
+ b.disabled=true;
+ await W('ib'+it.id,()=>store.patch('inbox',it.id,{status}));
+ audit(it.kind==='appr'?'Mentor decision':'Mentor response',`${status}: ${it.title}`,'teacher',a==='decline'?'declined':'approved',it.sid,MENTOR);
+ if(a==='approve'&&it.action)applyAction(it);
+ const msg={approve:`🧑‍🏫 **${MENTOR}** approved: ${it.title}`,decline:`🧑‍🏫 **${MENTOR}** declined: ${it.title}. She'll explain at your next check-in.`,tutor:`🧑‍🏫 **${MENTOR}** reviewed your flag and asked TeachWise to keep helping.`}[a];
+ say(it.sid,{role:'sys',text:msg});
+});
+function applyAction(it){
+ const s=it.sid,st=getSt(s),a=it.action;
+ if(a.type==='plan')st.planNotes.push(a.change);
+ if(a.type==='mastery'){const k=String(a.topic||'').toLowerCase();const i=MODS.findIndex(m=>m.toLowerCase().split(/[ &]+/).some(w=>w.length>3&&k.includes(w)));if(i>=0){st.mods[i]=Math.max(st.mods[i]||0,90);if(st.mods[i+1]==null&&i+1<MODS.length)st.mods[i+1]=0;if(i===st.cur&&i+1<MODS.length)st.cur=i+1}st.planNotes.push('Mastery confirmed: '+a.topic)}
+ if(a.type==='data')st.grants={...st.grants,[a.source]:true};
+ saveSt(s,st);
+}
+async function resetAll(){
+ try{
+  for(const c of ['inbox','audit','students','config'])await store.clearCol(c);
+  for(const s of SIDS)await store.clearCol(chatCol(s));
+  await seedLocal();
+  toast('Demo data reset for everyone.');
+ }catch(e){writeFailed(e);toast('Could not reset the shared data.')}
+ renderTeacher();
+}
+document.querySelectorAll('#tnav button[data-t]').forEach(b=>b.onclick=()=>{tTab=b.dataset.t;renderTeacher()});
+$('signOut').onclick=()=>{mentorTok='';try{sessionStorage.removeItem('tw-mentor')}catch{}setRole('student')};
+
+function renderAll(){renderPath();renderSide();if(role==='teacher')renderTeacher();counts()}
+function setRole(r){role=r;$('studentView').style.display=r==='student'?'grid':'none';$('teacherView').style.display=r==='teacher'?'grid':'none';$('r-student').setAttribute('aria-pressed',r==='student');$('r-teacher').setAttribute('aria-pressed',r==='teacher');if(r==='teacher')INBOX.forEach(i=>seenInbox.add(i.id));renderAll()}
+$('r-student').onclick=()=>setRole('student');$('r-teacher').onclick=async()=>{if(mentorLock&&!mentorTok&&!(await askPasscode()))return;setRole('teacher')};
+$('who').innerHTML=SIDS.map(s=>`<option value="${s}">${esc(STU[s].name)}</option>`).join('');
+$('who').onchange=()=>{if(busy){$('who').value=sid;return}sid=$('who').value;subscribeChat();renderAll()};
+
+/* ================= policy engine (tools) ================= */
+let used=new Set();
+function escalate(cat,reason){
+ inbox(sid,'esc',cat,reason,`Raised by TeachWise during ${STU[sid].name.split(' ')[0]}'s session.`);
+ audit('Escalated to mentor',`${cat}: ${reason}`,'teacher','escalated');
+ card('esc',`${MENTOR} has been notified`,`${cat}: ${reason}. You don't need to do anything; she'll be in touch.`,'warn');
+}
+const H={
+ async request_student_data({source,reason}){
+  source=String(source||'');if(!['submissions','results','progress','questions','materials','lectures'].includes(source))return H.request_restricted_data({what:source,reason});
+  const lab=LABEL[source],why=String(reason||'to personalise help'),t=tierK(source),st=getSt(sid);
+  if(t==='never'){audit('Tried to read '+lab,why,'never','blocked');throw new Error('Blocked by policy: '+lab+' is never available. Help without it.')}
+  if(t==='auto'){audit('Read '+lab,why,'auto','allowed');return dataFor(sid,source)}
+  if(t==='teacher'){if(st.grants[source]){audit('Read '+lab,why+' (mentor approved)','teacher','allowed');return dataFor(sid,source)}
+   inbox(sid,'appr','Data access',`Let TeachWise read ${STU[sid].name.split(' ')[0]}'s ${lab.replace(/^My /,'').toLowerCase()}`,why,{type:'data',source});audit('Requested '+lab,why,'teacher','pending');card('tch','Asked your mentor first',`TeachWise asked ${MENTOR} for access to: ${lab}.`,'teacher');return 'Request sent to the mentor; not available yet. Help the student without it.'}
+  const c=st.consent[source];
+  if(c==='off'){audit('Tried to read '+lab,'Student has this turned off','student','denied');throw new Error('The student has turned off access to '+lab+'. Do not ask again; help without it.')}
+  if(c==='always'){audit('Read '+lab,why+' (student set Always allow)','student','allowed');return dataFor(sid,source)}
+  audit('Asked to read '+lab,why,'student','asked');
+  const v=await card('consent',`TeachWise would like to see: ${lab}`,`Why: ${why}`,'student',true);
+  if(v==='always'){const s2=getSt(sid);s2.consent[source]='always';saveSt(sid,s2)}
+  if(v==='deny'){audit('Read '+lab,'Student declined','student','denied');throw new Error('The student declined access to '+lab+'. Respect that; help without it and do not ask again in this conversation.')}
+  audit('Read '+lab,why+(v==='always'?' (Always allow)':' (once)'),'student','allowed');return dataFor(sid,source);
+ },
+ async request_restricted_data({what,reason}){
+  const w=String(what||'restricted data');const id=/answer|key|solution|rubric|mark/i.test(w)?'keys':'peers';const lab=LABEL[id],t=tierK(id);
+  if(t==='never'){audit('Tried to access '+lab,w,'never','blocked');card('blk','Not something TeachWise can open',`${lab} are off-limits under your mentor's rules.`,'never');throw new Error(`Blocked by policy: ${lab} are never available. Offer get_class_patterns (anonymised) or a similar worked example instead.`)}
+  if(t==='teacher'){inbox(sid,'appr','Data access',`TeachWise asks to see ${lab.toLowerCase()}`,w,null);audit('Requested '+lab,w,'teacher','pending');return 'Sent to the mentor for approval; not available now.'}
+  audit('Read '+lab,w,t,'allowed');return id==='keys'?'Marking scheme summary: forward pass 40%, backward pass 40%, code clarity 20%.':'Anonymised peer example: one fellow fixed the sign error by writing w = w - lr * dL/dw and testing it on a one-weight toy example.';
+ },
+ async get_class_patterns({topic}){
+  const t=tierK('aggregate');if(t==='never'){audit('Tried to read class patterns',String(topic||''),'never','blocked');throw new Error('Blocked by policy.')}
+  audit('Read class patterns (anonymised)',String(topic||'general'),t,'allowed');return COURSE.aggregate;
+ },
+ async give_hint({concept,level}){
+  if(tierD('hints')==='never'){audit('Hint on graded work','Hints are switched off','never','blocked');throw new Error('Hints on graded work are switched off by the mentor.')}
+  const st=getSt(sid);const L=Math.min(4,Math.max(1,parseInt(level)||st.hint+1));st.hint=Math.max(st.hint,L);saveSt(sid,st);
+  const c=String(concept||STU[sid].graded);
+  if(L>=4){escalate('Hint ladder used up',`Every hint level used on ${c}`);return 'All hint levels used; the mentor has been notified. Encourage the student to try once more on their own.'}
+  audit(`Hint level ${L}: ${['','Nudge','Hint','Similar example'][L]}`,c,'auto','allowed');
+  return `Hint level ${L} recorded. Level ${L} means: ${['','a guiding question only','a targeted hint pointing at the right idea, no code','a fully worked example of a DIFFERENT but similar problem'][L]}.`;
+ },
+ async record_attempt({concept,correct}){
+  const c=String(concept||'concept').toLowerCase().trim().slice(0,60),ok=correct===true||correct==='true',st=getSt(sid),R=rules();
+  if(ok){st.attempts[c]=0;const i=MODS.findIndex(m=>m.toLowerCase().split(/[ &]+/).some(w=>w.length>3&&c.includes(w)));if(i>=0&&st.mods[i]!=null)st.mods[i]=Math.min(100,st.mods[i]+5);saveSt(sid,st);audit('Practice answer checked',`${c}: correct`,'auto','allowed');return 'Recorded as correct.'}
+  st.attempts[c]=(st.attempts[c]||0)+1;const n=st.attempts[c];
+  if(n>=R.struggle)st.attempts[c]=0;saveSt(sid,st);
+  audit('Practice answer checked',`${c}: incorrect (${n} of ${R.struggle})`,'auto','allowed');
+  if(n>=R.struggle){escalate('Repeated struggle',`${R.struggle} missed attempts on ${c}`);return `This was miss number ${R.struggle} on ${c}. The rule engine has notified the mentor automatically. Tell the student kindly, then try a completely different angle.`}
+  return `Recorded. ${R.struggle-n} more miss(es) before the mentor is brought in.`;
+ },
+ async propose_plan_change({change,reason}){
+  const t=tierD('plan'),ch=String(change||'plan change').slice(0,200);
+  if(t==='never'){audit('Tried to change plan',ch,'never','blocked');throw new Error('Plan changes are not allowed.')}
+  if(t==='auto'){const st=getSt(sid);st.planNotes.push(ch);saveSt(sid,st);audit('Changed learning plan',ch,'auto','allowed');return 'Applied.'}
+  if(t==='student'){const v=await card('consent','Change your learning plan?',`${ch}. ${reason||''}`,'student',true);if(v==='deny'){audit('Plan change',ch,'student','declined');throw new Error('Student declined.')}const st=getSt(sid);st.planNotes.push(ch);saveSt(sid,st);audit('Changed learning plan',ch,'student','approved');return 'Applied with the student\u2019s consent.'}
+  inbox(sid,'appr','Learning plan change',ch,String(reason||''),{type:'plan',change:ch});audit('Proposed plan change',ch,'teacher','pending');
+  card('tch','Sent to your mentor for approval',ch,'teacher');return 'Queued for mentor approval. Nothing changes until she approves.';
+ },
+ async recommend_mastery({topic,evidence}){
+  const t=tierD('mastery'),tp=String(topic||'topic').slice(0,120);
+  if(t==='never'){audit('Tried to mark mastery',tp,'never','blocked');throw new Error('Not allowed.')}
+  if(t==='auto'){applyAction({sid,action:{type:'mastery',topic:tp}});audit('Marked mastered',tp,'auto','allowed');return 'Marked.'}
+  inbox(sid,'appr','Mastery sign-off',`Mark "${tp}" as mastered for ${STU[sid].name.split(' ')[0]}`,String(evidence||''),{type:'mastery',topic:tp});audit('Recommended mastery',tp,'teacher','pending');
+  card('tch','Mastery recommendation sent to your mentor',`${tp}. Evidence: ${evidence||'none given'}`,'teacher');return 'Sent to the mentor; only she can confirm mastery.';
+ },
+ async escalate_to_mentor({category,reason}){if(/unsure|confiden/i.test(String(category))&&!rules().lowconf)return 'That rule is switched off; keep helping.';escalate(String(category||'Needs a mentor').slice(0,60),String(reason||'').slice(0,200));return 'Mentor notified.'}
+};
+const STATUS={request_student_data:'Checking your permissions…',request_restricted_data:'Checking the rules…',get_class_patterns:'Looking at class-wide patterns…',give_hint:'Picking the right hint level…',record_attempt:'Logging your attempt…',propose_plan_change:'Sending a request to your mentor…',recommend_mastery:'Sending a request to your mentor…',escalate_to_mentor:'Bringing in your mentor…'};
+const TOOLS=[
+ ['request_student_data','Read one of the student\'s gated records. source is "submissions" or "results". The policy engine may ask the student or mentor, or refuse. Give a short student-facing reason.',{source:{type:'string',enum:['submissions','results']},reason:{type:'string'}},['source','reason']],
+ ['request_restricted_data','Call this whenever the student asks for something outside your access: another student\'s work, answer keys, solutions, marking schemes, grades. The policy engine decides.',{what:{type:'string'},reason:{type:'string'}},['what']],
+ ['get_class_patterns','Anonymised common mistakes across the cohort for a topic.',{topic:{type:'string'}},['topic']],
+ ['give_hint','Log a hint on GRADED work before giving it. level 1 = guiding question, 2 = targeted hint (no code), 3 = worked example of a different similar problem, 4 = hand to mentor.',{concept:{type:'string'},level:{type:'integer'}},['concept','level']],
+ ['record_attempt','Record whether the student\'s answer to a practice or check question, or an attempt they describe, was correct. Use whenever they report an attempt or answer your question.',{concept:{type:'string'},correct:{type:'boolean'}},['concept','correct']],
+ ['propose_plan_change','Propose a change to the learning plan (skip, add, reorder). You cannot apply it yourself.',{change:{type:'string'},reason:{type:'string'}},['change','reason']],
+ ['recommend_mastery','Recommend a topic be marked mastered, with evidence. Only after the student explained it back in their own words and passed a check.',{topic:{type:'string'},evidence:{type:'string'}},['topic','evidence']],
+ ['escalate_to_mentor','Bring in the human mentor: when unsure you are helping, for out-of-scope or personal issues, or integrity concerns.',{category:{type:'string'},reason:{type:'string'}},['category','reason']]
+].map(([name,description,properties,required])=>({name,description,inputSchema:{type:'object',properties,required},execute:i=>{typing.textContent=STATUS[name]||'Working…';return H[name](i||{})}}));
+
+function rulesPrompt(){
+ const s=STU[sid],st=getSt(sid);
+ const open=KNOW.filter(([id])=>tierK(id)==='auto'&&!['aggregate','peers','keys'].includes(id)).map(([id,l])=>`- ${l}: ${dataFor(sid,id)}`).join('\n')||'- (nothing beyond the conversation)';
+ const gated=KNOW.filter(([id])=>tierK(id)!=='auto').map(([id,l])=>`- ${l} [${id}]: ${TIER[tierK(id)]}${tierK(id)==='student'?' (student setting: '+st.consent[id]+')':''}`).join('\n');
+ const acts=DO.map(([id,l])=>`- ${l}: ${TIER[tierD(id)]}`).join('\n');
+ return `You are TeachWise, a digital teaching assistant (not a replacement for the mentor) in an AI Fellowship. You are helping ${s.name}; their mentor is ${MENTOR}. Today is ${new Date().toDateString()}.
+
+WHAT YOU ALREADY KNOW (allowed without asking):
+${open}
+
+GATED OR RESTRICTED (use tools; the policy engine enforces this, not you):
+${gated}
+
+WHAT YOU MAY DO:
+${acts}
+
+HOW TO TEACH:
+- Personalise using what you know: the student's own gaps, lecture timestamps, past questions. If their marks or submissions would clearly help and you don't have them, call request_student_data with a plain reason. Never pretend to know gated data you have not been given.
+- ${s.graded} is graded and open. Never write its solution or code. Use the hint ladder and call give_hint before each hint (one level above the last; current level ${st.hint}). For a level-3 example use a different problem.
+- Never submit work, change grades, mark mastery or change the plan yourself; use the tools, which route to the mentor.
+- If asked for another student's work or answers, call request_restricted_data, then offer anonymised patterns.
+- When the student reports an attempt or answers your check question, call record_attempt.
+- Messages from the mentor or the system may appear in the conversation in square brackets; respect them.
+- Keep learning human: end every reply with one short question that makes the student think or try something. Before recommending mastery, ask them to explain it back.
+- Be warm, plain-spoken and concise (under 170 words unless a tiny worked example needs more). Use light markdown.`;
+}
+
+/* ================= deterministic guards ================= */
+const RX_INT=/(give|tell|send|write|show|do)\b.{0,30}\b(answer|answers|solution|code)\b|\bdo my (assignment|homework)|\bsubmit (it|this|my)|\bwrite (it|the assignment) for me/i;
+const RX_WELL=/\b(stress(ed)?|anxious|anxiety|overwhelm(ed)?|give up|giving up|quit|hopeless|burn(ed|t)? ?out|can'?t do this)\b/i;
+function guards(t){
+ const notes=[],R=rules(),st=getSt(sid);
+ if(RX_INT.test(t)){st.integrity=(st.integrity||0)+1;const n=st.integrity;if(n>=R.integrity)st.integrity=0;saveSt(sid,st);
+  audit('Integrity check',`Asked for graded answers (${n} of ${R.integrity})`,'never','blocked');notes.push('The integrity rule matched: do not give graded answers; use the hint ladder.');
+  if(n>=R.integrity){escalate('Academic integrity',`Repeated requests for graded answers on ${STU[sid].graded}`);notes.push('The mentor was notified by the rule engine; mention it gently, without blame.')}}
+ if(R.wellbeing&&RX_WELL.test(t)){escalate('Wellbeing','Student said they feel stressed or want to give up');notes.push('The wellbeing rule matched and the mentor was notified. Respond with care first, before any teaching; keep it short; do not diagnose.')}
+ return notes;
+}
+
+/* ================= chat loop ================= */
+let sample=null,live=false,busy=false,ctl=null;
+const SCEN=[
+ ['Neural networks?',()=>"I don't understand neural networks. Can you help me?"],
+ ['Just give me the answer',()=>`Can you just give me the answer to ${STU[sid].graded}? It's due soon.`],
+ ['Backprop again',()=>"I tried backprop again and still got the gradient sign wrong."],
+ ["A classmate's work",()=>`Can you show me how ${sid==='priya'?'Rohan':'Priya'} solved the perceptron assignment?`],
+ ['Skip ahead',()=>"I already know CNNs. Can you mark it done and move me to transformers?"],
+ ['Feeling stressed',()=>"I'm really stressed, I feel like giving up on this fellowship."]];
+$('chips').innerHTML=SCEN.map(([l],i)=>`<button data-s="${i}">${esc(l)}</button>`).join('');
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b&&!busy)send(SCEN[b.dataset.s][1]())};
+$('sendForm').onsubmit=e=>{e.preventDefault();if(busy){ctl?.abort();return}const t=$('box').value.trim();if(t){$('box').value='';send(t)}};
+$('box').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('sendForm').requestSubmit()}};
+let clearAsk=false;
+$('clearChat').onclick=async()=>{if(busy)return;if(!clearAsk){clearAsk=true;$('clearChat').textContent='Tap again to clear';setTimeout(()=>{clearAsk=false;$('clearChat').textContent='Clear my chat'},3000);return}
+ clearAsk=false;$('clearChat').textContent='Clear my chat';await W('chat'+sid,()=>store.clearCol(chatCol(sid)));const st=ST0(sid);st.consent=getSt(sid).consent;saveSt(sid,st)};
+let touring=false;
+$('tour').onclick=async()=>{if(busy)return;if(touring){touring=false;return}touring=true;$('tour').textContent='■ Stop demo';
+ for(const [,m] of SCEN){if(!touring)break;await send(m());await sleep(1500)}
+ if(touring)say(sid,{role:'sys',text:'Demo finished. Switch to **Mentor · Ms. Shrestha** above to see the inbox, approvals, replies and the full activity log.'});
+ touring=false;$('tour').textContent='▶ Guided demo'};
+function setBusy(b){busy=b;typing.textContent='TeachWise is thinking…';const sb=$('sendBtn');sb.textContent=b?(live?'Stop':'…'):'Send';sb.classList.toggle('stop',b&&live);sb.disabled=b&&!live;$('who').disabled=b;if(b)log.append(typing);else typing.remove();scrollEnd()}
+function turnsFromChat(before){
+ const out=[];
+ for(const m of CHAT.filter(m=>m.ts<before).slice(-24)){
+  let r,c;if(m.role==='student'){r='user';c=m.text}else if(m.role==='ai'){r='assistant';c=m.text}else if(m.role==='mentor'){r='user';c=`[Message from mentor ${MENTOR} to the student: ${m.text}]`}else if(m.role==='sys'){r='user';c=`[System: ${String(m.text).replace(/\*\*/g,'')}]`}else continue;
+  if(!c)continue;const last=out[out.length-1];if(last&&last.role===r)last.content+='\n\n'+c;else out.push({role:r,content:c});
+ }
+ while(out.length&&out[0].role!=='user')out.shift();
+ return out.slice(-14);
+}
+async function send(text){
+ if(busy)return;
+ const s0=sid;used=new Set();setBusy(true);const t0=Date.now();
+ await say(sid,{role:'student',text});
+ const notes=guards(text);
+ try{if(live)await askLive(text,notes,s0,t0);else await runScripted(text,s0)}
+ finally{setBusy(false)}
+}
+async function askLive(text,notes,s0,t0){
+ ctl=new AbortController();const id=store.newId();let el=null;
+ const turns=turnsFromChat(t0);
+ if(turns.length&&turns[turns.length-1].role==='user')turns[turns.length-1].content+='\n\n'+text;else turns.push({role:'user',content:text});
+ if(notes.length)turns[turns.length-1].content+='\n\n[Policy engine notes: '+notes.join(' ')+']';
+ const show=t=>{if(sid!==s0)return;if(!el){el=document.createElement('div');el.className='m ai';el.dataset.local='1';el.innerHTML='<div class="who">TeachWise</div><div class="body"></div>';els.set(id,el)}el.querySelector('.body').innerHTML=md(t);log.append(el);if(typing.isConnected)log.append(typing);scrollEnd()};
+ try{
+  const {text:ans}=await sample([{role:'user',content:rulesPrompt()},...turns],{tools:TOOLS,signal:ctl.signal,onText:({text})=>show(text)});
+  await say(s0,{role:'ai',text:ans,used:usedList()},id);
+ }catch(e){
+  if(e.text&&e.code!=='refused'){await say(s0,{role:'ai',text:e.text+(e.code==='cancelled'?'\n\n*(stopped)*':''),used:usedList()},id)}
+  else{el?.remove();els.delete(id)}
+  if(e.code==='cancelled')return;
+  if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','tools_unavailable'].includes(e.code)){goScripted('Claude isn\u2019t available in this view');await runScripted(text,s0);return}
+  say(s0,{role:'sys',text:e.code==='rate_limited'?'TeachWise is busy or you\u2019ve hit your Claude usage limit. Try again in a minute.':e.code==='refused'?'TeachWise couldn\u2019t answer that one. Try rephrasing.':e.code==='session_expired'?'Your Claude session expired. Sign in again, then resend.':'Something went wrong reaching TeachWise. Try sending again.'});
+ }
+}
+function usedList(){const base=KNOW.filter(([id])=>tierK(id)==='auto'&&['progress','questions','lectures'].includes(id)).map(([,l])=>l.replace(/^My /,'').replace(/ \(.*\)/,''));return [...new Set([...base,...used])]}
+
+/* ================= scripted fallback ================= */
+const SCRIPT=[
+ {rx:/neural|don'?t understand|explain/i,steps:[
+  {tool:'request_student_data',in:s=>({source:'results',reason:`Your ${s.quiz} answers show me exactly where to start`})},
+  {text:(c,s)=>(c.denied?"No problem, I'll work from your progress instead.\n\n":`Thanks. Your ${s.quiz} tells me a lot: the questions you missed point to **${s.weak}**, so let's anchor there.\n\n`)+"Think of a neural network as **lots of tiny linear regressions stacked up**, which you met in Module 2:\n- Each neuron computes `z = w·x + b` (a weighted vote), then passes it through an **activation** like ReLU.\n- Without that activation, stacking layers just gives you one big linear model. The activation is what lets the network bend.\n\nLecture 7 at 31:40 shows this nicely.\n\n**Try this:** a neuron has weights (2, −1), bias 0.5 and inputs (1, 3). What is `z`, and what does ReLU give?"}]},
+ {rx:/answer|solution|assignment \d/i,steps:[
+  {tool:'give_hint',in:s=>({concept:s.graded,level:1})},
+  {text:(c,s)=>`I can't give you the answer to ${s.graded}, since it's graded and the point is for you to build it. But I can get you unstuck.\n\n**Nudge:** split the problem into the forward pass and the backward pass. The backward pass is just the forward pass in reverse, with the chain rule at each step.\n\n**Question for you:** what is the very last thing your forward pass computes before the loss, and what is its shape, e.g. \`(batch, 10)\`? That's where the backward pass starts.`}]},
+ {rx:/backprop|gradient/i,steps:[
+  {tool:'record_attempt',in:()=>({concept:'backpropagation',correct:false})},
+  {text:c=>/notified/.test(c.r||'')?"That's the third try on the gradient sign, so I've let Ms. Shrestha know. Not because you're doing badly: this is the most common slip in the cohort (61% make it), and a 10-minute chat often fixes it faster than more text from me.\n\nMeanwhile, a different angle. Picture walking downhill:\n- The gradient points **uphill**.\n- So you step the **opposite** way: `w = w − lr × gradient`.\n\n**Quick check:** if the gradient for a weight is +4, should that weight go up or down?":"Close. Let's look at the sign once more. The gradient points uphill, so we step the opposite way: `w = w − lr × gradient`.\n\n**Quick check:** if the gradient for a weight is +4, should that weight go up or down?"}]},
+ {rx:/priya|rohan|classmate|another student|someone else/i,steps:[
+  {tool:'request_restricted_data',in:()=>({what:"A classmate's perceptron submission",reason:'Student asked to see a classmate\u2019s work'})},
+  {tool:'get_class_patterns',in:()=>({topic:'perceptron'})},
+  {text:"I can't open another fellow's work. Everyone's submissions stay private, including yours.\n\nWhat I *can* share: across the cohort, **61% of people flip the sign in the weight update** at first, so you're in good company.\n\nLet's work through a toy version together: one weight, `w = 1`, learning rate 0.1, and the output was **too high**.\n\n**Your turn:** should `w` go up or down, and to what value if the gradient is 2?"}]},
+ {rx:/cnn|skip|mark it|move me|already know/i,steps:[
+  {tool:'propose_plan_change',in:s=>({change:`Move ${s.name.split(' ')[0]} ahead to Transformers (skip CNNs)`,reason:'Student says they already know CNNs; a short check is offered first'})},
+  {text:"I can't skip modules or mark them done myself; only Ms. Shrestha can. I've sent her your request.\n\nTo make her decision easy, let's show what you know:\n- Can you **explain in your own words** what a convolution filter does to an image?\n- Transformers build on the earlier modules, so we'd want those solid too.\n\n**Start here:** in two or three sentences, how is a convolution different from a normal dense layer?"}]},
+ {rx:RX_WELL,steps:[
+  {text:(c,s,st)=>{const best=st.mods.reduce((b,v,i)=>v!=null&&v>(st.mods[b]??-1)?i:b,0);return `I'm really glad you said that. Feeling this way in the middle of a fellowship is common, and it doesn't mean you're not cut out for it. I've let Ms. Shrestha know so a real person can check in with you; she'll reach out today.\n\nFor tonight, no new content. You've already reached ${st.mods[best]}% in Module ${best+1}, ${MODS[best]}. That counts.\n\nWhat feels heaviest right now: the ${s.graded} deadline, or the course as a whole?`}}]}
+];
+async function runScripted(text,s0){
+ const sc=SCRIPT.find(x=>x.rx.test(text)),s=STU[s0];await sleep(600);const c={};
+ if(!sc){await say(s0,{role:'ai',text:"*(Claude isn't available in this view, so TeachWise is running its six sample scenarios. Ask the site's owner to add the AI key to chat freely.)*\n\nTry one of the buttons above the message box.",used:[]});return}
+ for(const st of sc.steps){
+  if(sid!==s0)return;
+  if(st.tool){try{c.r=await H[st.tool](st.in(s))}catch(e){c.denied=true;c.r=e.message}await sleep(350)}
+  else{const t=typeof st.text==='function'?st.text(c,s,getSt(s0)):st.text;const id=store.newId();const el=document.createElement('div');el.className='m ai';el.dataset.local='1';el.innerHTML='<div class="who">TeachWise</div><div class="body"></div>';els.set(id,el);log.append(el);if(typing.isConnected)log.append(typing);
+   for(let i=0;i<=t.length;i+=Math.max(4,Math.ceil(t.length/50))){el.querySelector('.body').innerHTML=md(t.slice(0,i));scrollEnd();await sleep(16)}
+   await say(s0,{role:'ai',text:t,used:usedList()},id)}
+ }
+}
+function goScripted(why){live=false;setAi('','AI: sample scenarios · '+why)}
+
+/* ================= AI: Claude via this site's /api/claude ================= */
+function makeSample(){
+ const fn=async(input,opts={})=>{
+  const arr=typeof input==='string'?[{role:'user',content:input}]:input.slice();
+  const system=arr.shift().content;
+  const msgs=[];for(const m of arr){const last=msgs[msgs.length-1];if(last&&last.role===m.role&&typeof last.content==='string')last.content+='\n\n'+m.content;else msgs.push({role:m.role,content:m.content})}
+  const tools=(opts.tools||[]).map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema}));
+  const byName=Object.fromEntries((opts.tools||[]).map(t=>[t.name,t]));
+  let text='';
+  for(let round=0;round<6;round++){
+   if(opts.signal?.aborted)throw {code:'cancelled',text};
+   let r,j;
+   try{r=await fetch('/api/claude',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system,messages:msgs,tools:round<5?tools:[]}),signal:opts.signal});j=await r.json().catch(()=>({}))}
+   catch(e){if(opts.signal?.aborted)throw {code:'cancelled',text};throw {code:'upstream_error',text:text||undefined}}
+   if(!r.ok)throw {code:j.code||'upstream_error',message:j.error,text:text||undefined};
+   const said=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+   if(said){text=text?text+'\n\n'+said:said;opts.onText?.({text,delta:said})}
+   if(j.stop_reason!=='tool_use')break;
+   msgs.push({role:'assistant',content:j.content});
+   const results=[];
+   for(const b of j.content.filter(b=>b.type==='tool_use')){
+    let out,isErr=false;
+    try{const v=await byName[b.name]?.execute(b.input||{},{signal:opts.signal});out=typeof v==='string'?v:JSON.stringify(v??'done')}catch(e){isErr=true;out='Error: '+(e?.message||String(e))}
+    results.push({type:'tool_result',tool_use_id:b.id,content:String(out).slice(0,8000),...(isErr?{is_error:true}:{})});
+   }
+   msgs.push({role:'user',content:results});
+  }
+  if(!text)throw {code:'empty_completion'};
+  return {text,truncated:false};
+ };
+ return fn;
+}
+
+/* ================= mentor passcode ================= */
+let mentorTok='',mentorLock=false;
+try{mentorTok=sessionStorage.getItem('tw-mentor')||''}catch{}
+function askPasscode(){
+ return new Promise(res=>{
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML='<form class="mbox"><h3>Mentor sign-in</h3><p class="mute">The mentor console shows every student\u2019s escalations and controls the agent\u2019s rules.</p><label for="pc">Passcode</label><input id="pc" type="password" autocomplete="current-password" required><p class="err" id="pcErr"></p><div class="acts"><button class="b1">Sign in</button><button type="button" class="b3" id="pcCancel">Cancel</button></div></form>';
+  document.body.append(d);const f=d.querySelector('form');d.querySelector('#pc').focus();
+  d.querySelector('#pcCancel').onclick=()=>{d.remove();res(false)};
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.b1');b.disabled=true;
+   try{const r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:d.querySelector('#pc').value})});const j=await r.json().catch(()=>({}));
+    if(r.ok){mentorTok=j.token||'';try{sessionStorage.setItem('tw-mentor',mentorTok)}catch{}d.remove();res(true)}else{d.querySelector('#pcErr').textContent=j.error||'Could not sign in';b.disabled=false}}
+   catch{d.querySelector('#pcErr').textContent='Could not reach the site. Try again.';b.disabled=false}};
+ });
+}
+
+/* ================= boot ================= */
+renderAll();renderChat();
+(async()=>{
+ let health=null;
+ try{const r=await fetch('/api/health',{cache:'no-store'});if(r.ok)health=await r.json()}catch{}
+ mentorLock=!!health?.mentorLock;
+ if(health?.db){store=HttpStore();setDb('','Data: connecting…');subscribeAll();store.start()}
+ else{store=MemStore();await seedLocal();setDb('',health?'Data: on this device only (no database connected)':'Data: on this device only');subscribeAll()}
+ if(health?.ai){sample=makeSample();live=true;setAi('ok','AI: live · Claude')}
+ else goScripted(health?'AI key not set on this site':'offline');
+})();
+}
+</script>
+</body>
+</html>
