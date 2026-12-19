@@ -3,7 +3,7 @@
 import { hasDb, isMentor, pipeline, rateLimit, readJson, redis, send } from './_lib.js';
 
 const SEG = /^[A-Za-z0-9_.\-:@+~]{1,120}$/;
-const STUDENTS = ['aarav', 'priya', 'rohan', 'sita', 'bibek', 'anusha'];
+const STUDENTS = ['aarav', 'priya', 'rohan', 'sita', 'bibek', 'anusha', 'kabir', 'ishita', 'nikhil', 'sanya', 'dev', 'meera'];
 const VER = 'tw:ver';
 const key = col => `tw:c:${col}`;
 
@@ -11,7 +11,7 @@ function validCol(col) {
   if (typeof col !== 'string') return false;
   const p = col.split('/');
   if (!p.every(s => SEG.test(s))) return false;
-  if (p.length === 1) return ['config', 'students', 'inbox', 'audit'].includes(p[0]);
+  if (p.length === 1) return ['config', 'students', 'audit', 'queries', 'resources', 'notes', 'progress'].includes(p[0]);
   return p.length === 3 && p[0] === 'chats' && STUDENTS.includes(p[1]) && p[2] === 'messages';
 }
 function splitPath(path) {
@@ -67,8 +67,9 @@ export default async function handler(req, res) {
     if (op === 'set' || op === 'add') {
       const [col, id] = op === 'set' ? splitPath(body.path) : [body.col, body.id];
       if (!validCol(col) || !SEG.test(String(id || ''))) throw bad('Bad path');
-      if (col === 'config' && !mentor) throw forbidden();
-      if (col.startsWith('chats/') && body.data?.role === 'mentor' && !mentor) throw forbidden();
+      if ((col === 'config' || col === 'resources') && !mentor) throw forbidden();
+      if (col.startsWith('chats/') && body.data?.role === 'teacher' && !mentor) throw forbidden();
+      if (col === 'queries' && body.data?.status !== 'open' && !mentor) throw forbidden();
       if (col === 'students' && !STUDENTS.includes(id)) throw bad('Unknown student');
       await pipeline([['HSET', key(col), id, encode(body.data)], ['INCR', VER]]);
       if (col === 'audit' && Math.random() < 0.1) await trimAudit();
@@ -78,10 +79,9 @@ export default async function handler(req, res) {
     if (op === 'patch') {
       const { col, id } = body;
       if (!validCol(col) || !SEG.test(String(id || ''))) throw bad('Bad path');
-      if ((col === 'inbox' || col === 'config') && !mentor) {
-        // Students may only update the status of their own consent cards; inbox decisions are the mentor's.
-        throw forbidden();
-      }
+      if (col === 'config' || col === 'resources') { if (!mentor) throw forbidden(); }
+      // Students may only mark a teacher's reply as read; replying is the teacher's.
+      if (col === 'queries' && !mentor && Object.keys(body.data || {}).some(k => k !== 'seen')) throw forbidden();
       const cur = await redis(['HGET', key(col), id]);
       if (!cur) throw bad('Document does not exist');
       const next = { ...JSON.parse(cur), ...body.data };
@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     if (op === 'del') {
       const [col, id] = splitPath(body.path);
       if (!validCol(col)) throw bad('Bad path');
-      if (!col.startsWith('chats/') && !mentor) throw forbidden();
+      if (!['notes', 'progress'].includes(col) && !col.startsWith('chats/') && !mentor) throw forbidden();
       await pipeline([['HDEL', key(col), id], ['INCR', VER]]);
       return send(res, 200, {});
     }

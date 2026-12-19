@@ -1,13 +1,17 @@
 {
-  "functions": {
-    "api/claude.js": { "maxDuration": 60 },
-    "api/db.js": { "maxDuration": 15 }
-  },
-  "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-      { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
-    ] }
+  "version": 2,
+  "builds": [
+    { "src": "index.html", "use": "@vercel/static" },
+    { "src": "claude.js", "use": "@vercel/node", "config": { "maxDuration": 60 } },
+    { "src": "db.js", "use": "@vercel/node" },
+    { "src": "health.js", "use": "@vercel/node" },
+    { "src": "login.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/api/claude", "dest": "/claude.js" },
+    { "src": "/api/db", "dest": "/db.js" },
+    { "src": "/api/health", "dest": "/health.js" },
+    { "src": "/api/login", "dest": "/login.js" },
+    { "src": "/(index\\.html)?", "dest": "/index.html", "headers": { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "SAMEORIGIN", "Cache-Control": "no-cache" } }
   ]
 }
